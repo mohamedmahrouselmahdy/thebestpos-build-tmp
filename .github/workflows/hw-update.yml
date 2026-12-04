@@ -1,0 +1,38 @@
+# Manual: regenerates the pos-hw snapshots and golden images from the current Egypt output and
+# uploads them with the full test log, so a person can review them before committing.
+name: HW snapshots update
+on:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: accept snapshots and golden images
+        default: 'no'
+permissions:
+  contents: read
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Run pos-hw and pos-docs tests, accepting snapshots and golden images
+        shell: pwsh
+        env:
+          UPDATE_GOLDEN: ${{ inputs.update == 'yes' && '1' || '' }}
+          INSTA_UPDATE: ${{ inputs.update == 'yes' && 'always' || 'no' }}
+          INSTA_FORCE_PASS: ${{ inputs.update == 'yes' && '1' || '' }}
+        run: cargo test -p pos-hw -p pos-docs --lib --no-fail-fast 2>&1 | Tee-Object -FilePath hw-tests.log
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hw-update
+          path: |
+            hw-tests.log
+            crates/pos-hw/src/snapshots
+            crates/pos-hw/src/labels/snapshots
+            crates/pos-hw/golden
+            crates/pos-docs/src/snapshots

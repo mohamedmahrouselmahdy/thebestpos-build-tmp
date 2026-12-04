@@ -1,0 +1,5 @@
+---
+source: crates/pos-hw/src/receipt.rs
+expression: digest(&out.bytes)
+---
+62203 bytes, sha256 4d42f7d78e4318b73c3e22057a5370b9ff40e60db8a34a2d19ea1bd12f83f43f
